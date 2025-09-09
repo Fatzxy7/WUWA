@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>WuWa Clone — Simple Full Tracker</title>
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#0f1114; --muted:#9aa2aa; --accent:#f4b400; --purple:#b46cff;
+    --card:#111217; --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,#07080a,#0b0d10);color:#e6eef3}
+  .wrap{max-width:980px;margin:20px auto;padding:18px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  h1{font-size:20px;margin:0}
+  .desc{color:var(--muted);font-size:13px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:14px;margin-top:12px;box-shadow: 0 6px 20px rgba(0,0,0,0.6);}
+  .row{display:flex;gap:12px;align-items:center}
+  input[type=text]{flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+  button{background:var(--accent);color:#071018;border:none;padding:10px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+  button.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+  .stat{background:var(--card);padding:12px;border-radius:10px}
+  .stat h3{margin:0;font-size:14px}
+  .small{font-size:12px;color:var(--muted);margin-top:6px}
+  .avatars{display:flex;gap:12px;align-items:center;padding:12px}
+  .avatar{width:72px;height:72px;border-radius:999px;background:linear-gradient(180deg,#111,#000);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .badge{position:absolute;right:6px;bottom:6px;background:#e74c3c;color:white;border-radius:999px;padding:4px 7px;font-size:12px;font-weight:700}
+  .tablewrap{margin-top:12px}
+  table{width:100%;border-collapse:collapse;color:#e6eef3}
+  th,td{padding:12px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:left;font-size:14px}
+  th{color:var(--muted);font-weight:600}
+  .icon{width:36px;height:36px;border-radius:8px;overflow:hidden;background:#111;display:inline-block;vertical-align:middle}
+  .rarity-5{color:gold;font-weight:700}
+  .rarity-4{color:var(--purple);font-weight:700}
+  .rarity-3{color:var(--muted)}
+  .pagination{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .pagebtn{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);padding:8px 10px;border-radius:8px;cursor:pointer}
+  .note{margin-top:12px;color:var(--muted);font-size:13px}
+  .error{margin-top:14px;background:#2b1010;padding:10px;border-radius:8px;color:#ffc9c9}
+  .loading{opacity:0.8;color:var(--muted)}
+  @media (max-width:600px){
+    .avatars{overflow:auto;padding-bottom:8px}
+    table th:nth-child(1), table td:nth-child(1){display:none}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>WuWa Clone — Pelacak Pull</h1>
+        <div class="desc">Paste link convene (record page) dari game → klik Ambil Data.</div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="row">
+        <input id="linkInput" type="text" placeholder="Paste convene link (contoh: https://aki-gm-resources-oversea.../index.html#/record?...)" />
+        <button id="btnFetch">Ambil Data</button>
+        <button id="btnClear" class="secondary">Clear</button>
+      </div>
+
+      <div id="status" class="small"></div>
+
+      <div id="mainArea" style="display:none">
+        <div class="grid" style="margin-top:10px">
+          <div class="stat">
+            <h3>5★ Peringkat Keburuntungan</h3>
+            <div id="stat5" class="small">—</div>
+            <div id="ratio" class="small">—</div>
+            <div id="win50" class="small">—</div>
+          </div>
+
+          <div class="stat">
+            <h3>Convene Terkini</h3>
+            <div class="avatars" id="recentAvatars">
+              <!-- avatars -->
+            </div>
+            <div class="small" id="conveneInfo">—</div>
+          </div>
+
+          <div class="stat">
+            <h3>Ringkasan</h3>
+            <div class="small" id="summary">—</div>
+          </div>
+        </div>
+
+        <div class="card tablewrap">
+          <h3 style="margin-top:0">Riwayat Pull</h3>
+          <div style="margin-bottom:8px">
+            <input id="searchInput" type="text" placeholder="Cari sesuatu (nama item)..." style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit" />
+          </div>
+
+          <div style="overflow:auto">
+            <table id="pullTable">
+              <thead>
+                <tr><th>No. Pull</th><th>Item</th><th>Nama</th><th>Pity</th><th>Waktu</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="pagination" id="pager"></div>
+        </div>
+
+        <div class="note">
+          Jika jumlah pull = 0 atau tampilan kosong → besar kemungkinan link tidak menyertakan <b>authkey</b> atau endpoint API butuh parameter tambahan. 
+          Cara paling andal: ambil <b>Convene URL</b> yang ada <i>authkey</i> dari log game (atau gunakan menu share di game). Kalau butuh, aku bisa bantu cara ekstrak authkey.
+        </div>
+      </div>
+
+      <div id="err" style="display:none" class="error"></div>
+    </div>
+  </div>
+
+<script>
+/*
+  WuWa Clone (single-file)
+  - uses AllOrigins proxy to bypass CORS
+  - attempts multiple fetch strategies:
+     1) construct record/query endpoint if authkey present in URL
+     2) fetch original page HTML and try to parse useful query params (record_id, resources_id, player_id)
+     3) best-effort to call record/query endpoint
+  - tries to be tolerant to variations in returned JSON structure
+*/
+
+const allOrigins = (url) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+
+const $ = id => document.getElementById(id);
+const btnFetch = $('btnFetch'), btnClear = $('btnClear');
+const statusEl = $('status'), mainArea = $('mainArea'), errEl = $('err');
+const pullsTbody = document.querySelector('#pullTable tbody');
+const pager = $('pager'), searchInput = $('searchInput');
+let currentList = []; // canonical list of pulls (newest first)
+let pageSize = 10, curPage = 1;
+
+btnClear.addEventListener('click', () => {
+  $('linkInput').value = '';
+  resetUI();
+});
+btnFetch.addEventListener('click', () => {
+  fetchFromLink($('linkInput').value.trim());
+});
+searchInput.addEventListener('input', () => renderTable(currentList));
+
+function setStatus(txt){ statusEl.textContent = txt; }
+function showError(txt){ errEl.style.display='block'; errEl.textContent = txt; }
+function hideError(){ errEl.style.display='none'; errEl.textContent=''; }
+function resetUI(){
+  mainArea.style.display='none';
+  hideError();
+  setStatus('');
+  pullsTbody.innerHTML='';
+  currentList=[];
+  pager.innerHTML='';
+  $('recentAvatars').innerHTML='';
+  $('stat5').textContent = '—';
+  $('ratio').textContent = '—';
+  $('win50').textContent = '—';
+  $('summary').textContent = '—';
+  $('conveneInfo').textContent='—';
+}
+
+function tryParseParamsFromHTML(html){
+  // best-effort regex: look for authkey, record_id, player_id inside HTML/JS
+  const found = {};
+  const auth = html.match(/auth(?:Key|key)['"]?\s*[:=]\s*['"]([A-Za-z0-9-_+=%]+)['"]/i);
+  if(auth) found.authkey = decodeURIComponent(auth[1]);
+  const auth2 = html.match(/authkey=([A-Za-z0-9-_+=%]+)/i);
+  if(auth2) found.authkey = decodeURIComponent(auth2[1]);
+
+  const rec = html.match(/record_id['"]?\s*[:=]\s*['"]([A-Za-z0-9-_]+)['"]/i) || html.match(/record_id=([A-Za-z0-9-_]+)/i);
+  if(rec) found.record_id = rec[1];
+
+  const player = html.match(/player_id['"]?\s*[:=]\s*['"]?([0-9]+)['"]?/i) || html.match(/player_id=([0-9]+)/i);
+  if(player) found.player_id = player[1];
+
+  const svr = html.match(/svr_id['"]?\s*[:=]\s*['"]?([A-Za-z0-9-_]+)['"]?/i) || html.match(/svr_id=([A-Za-z0-9-_]+)/i);
+  if(svr) found.svr_id = svr[1];
+
+  const resources = html.match(/resources_id['"]?\s*[:=]\s*['"]?([A-Za-z0-9-_]+)['"]?/i) || html.match(/resources_id=([A-Za-z0-9-_]+)/i);
+  if(resources) found.resources_id = resources[1];
+
+  return Object.keys(found).length ? found : null;
+}
+
+async function fetchFromLink(link){
+  resetUI();
+  if(!link){ showError('Masukkan link convene terlebih dahulu.'); return; }
+  setStatus('Memproses link...'); hideError();
+
+  let url;
+  try{ url = new URL(link); } catch(e){ showError('Format link tidak valid.'); return; }
+
+  // collect basic params from provided link
+  const params = Object.fromEntries(url.searchParams.entries());
+  const hash = url.hash || '';
+  // sometimes params are after #/record?key=...
+  if(hash.includes('?')){
+    const q = hash.split('?')[1];
+    try {
+      const qp = new URLSearchParams(q);
+      for(const [k,v] of qp.entries()) params[k]=v;
+    } catch(e){}
+  }
+
+  // Prefer method A: if authkey present -> build record/query call
+  if(params.authkey){
+    setStatus('Menemukan authkey di link — memanggil API record/query via proxy...');
+    try {
+      const api = buildRecordQueryURL(params);
+      await fetchApiAndRender(api);
+      return;
+    } catch(e){}
+  }
+
+  // Method B: fetch page HTML and try to extract params from page
+  setStatus('Mencoba fetch halaman resource dan mengekstrak parameter (best-effort)...');
+  try {
+    const raw = await fetch(allOrigins(link)).then(r => r.text());
+    const found = tryParseParamsFromHTML(raw);
+    if(found && found.authkey){
+      setStatus('Ditemukan authkey di HTML; memanggil API record/query...');
+      const api = buildRecordQueryURL(found);
+      await fetchApiAndRender(api);
+      return;
+    }
+    // if found some other useful params (record_id/player_id) try record detail or query
+    if(found && (found.record_id || found.player_id)){
+      setStatus('Menemukan beberapa parameter (record_id/player_id) — mencoba query endpoint record...');
+      // try to construct record query with what we have (best-effort)
+      const tryParams = Object.assign({}, params, found);
+      const api = buildRecordQueryURL(tryParams);
+      await fetchApiAndRender(api);
+      return;
+    }
+  } catch(e){
+    console.warn('fetch page failed', e);
+  }
+
+  // As fallback: try to call record/query using many params from original URL (some sites expose player_id, gacha_id etc)
+  setStatus('Mencoba fallback: memanggil record/query dengan parameter yang tersedia...');
+  try {
+    const api = buildRecordQueryURL(params);
+    await fetchApiAndRender(api);
+    return;
+  } catch(e){
+    console.warn('fallback failed', e);
+  }
+
+  showError('Gagal ambil data. Link mungkin tidak menyertakan authkey atau API butuh header khusus. Lihat catatan di bawah untuk cara ambil authkey.');
+  setStatus('');
+}
+
+// Build a best-effort record/query URL (prod-gateway-convene)
+function buildRecordQueryURL(p){
+  // prefer typical params: authkey, player_id, gacha_type, page, size, lang, svr_id
+  const base = 'https://prod-gateway-convene.wutheringwaves.com/gacha/record/query';
+  const qp = new URLSearchParams();
+  if(p.authkey) qp.set('authkey', p.authkey);
+  if(p.player_id) qp.set('player_id', p.player_id);
+  if(p.playerId) qp.set('player_id', p.playerId);
+  if(p.gacha_type) qp.set('gacha_type', p.gacha_type);
+  if(p.gachaType) qp.set('gacha_type', p.gachaType);
+  qp.set('page', p.page || 1);
+  qp.set('size', p.size || 50);
+  if(p.lang) qp.set('lang', p.lang);
+  if(p.svr_id) qp.set('svr_id', p.svr_id);
+  if(p.svrArea) qp.set('svr_area', p.svrArea);
+  if(p.svr_area) qp.set('svr_area', p.svr_area);
+  if(p.record_id) qp.set('record_id', p.record_id);
+  if(p.resources_id) qp.set('resources_id', p.resources_id);
+  // return proxied URL
+  return allOrigins(base + '?' + qp.toString());
+}
+
+async function fetchApiAndRender(proxyUrl){
+  setStatus('Mengambil data dari API (via proxy)...');
+  try {
+    const res = await fetch(proxyUrl, {cache:'no-store'});
+    if(!res.ok) throw new Error('Network response not ok: ' + res.status);
+    // try parse JSON
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); } catch(e){
+      // sometimes origin returns HTML with embedded JSON; try to find JSON inside
+      const match = text.match(/\{(?:[\s\S]*?)\}/);
+      if(match) try { data = JSON.parse(match[0]); } catch(e2){}
+    }
+    if(!data) throw new Error('Tidak dapat parse response JSON dari API');
+
+    // normalize: (data.list) or (data.data.list) or data.result.list etc.
+    let list = data.list || (data.data && data.data.list) || (data.result && data.result.list) || null;
+    if(!list){
+      // sometimes endpoint returns nested objects or single record array in data.records
+      if(data.records) list = data.records;
+      else if(Array.isArray(data)) list = data;
+    }
+    if(!list || list.length===0){
+      // Try other common field names
+      const possible = [];
+      for(const k of Object.keys(data)){
+        if(Array.isArray(data[k]) && data[k].length && typeof data[k][0] === 'object') possible.push(k);
+      }
+      if(possible.length) list = data[possible[0]];
+    }
+    if(!list) {
+      throw new Error('Response tidak mengandung daftar pull (list).');
+    }
+
+    // Canonicalize: convert items to objects with at least: name, icon, rank_type (string), time (optional)
+    const canon = list.map((it, idx) => {
+      // various possible field names; try common ones used by trackers
+      const name = it.name || it.item_name || it.title || it.itemName || it.gacha_name || it.prop_name || it.reward_name || it.cnName || it.owner_name || it.avatar_name || '';
+      const icon = it.icon || it.iconUrl || it.image || it.item_icon || it.prop_icon || it.reward_icon || it.avatar_icon || it.icon_url || it.img_url || '';
+      const rank = String(it.rank_type || it.rank || it.star || it.rarity || it.quality || (it.rare && String(it.rare)) || (it.rarity_rank && String(it.rarity_rank)) || '');
+      const time = it.time || it.create_time || it.timestamp || it.gacha_time || it.ctime || it.time_text || it.time_str || '';
+      // some responses include up flag or is_up/guarantee
+      const is_up = (it.up === true) || (it.is_up === true) || (it.isUp === true) || (it.isPromote === true) || (it.win === true) || false;
+      // some provide a unique id or pull index
+      const id = it.id || it.record_id || it.pull_id || it.unique_id || idx;
+      return { raw: it, name: name || (it.prop_id || it.item_id) || ('item_'+idx), icon: icon, rank_type: rank || determineRankFromName(name), time: time, is_up: is_up, id: id };
+    });
+
+    // sort canonical list: wuwatracker shows newest first; we will assume API returns newest->oldest or oldest->newest. Try to detect by timestamp order
+    // If times exist and ascending, reverse to newest-first
+    let hasTimes = canon.some(i=>i.time);
+    if(hasTimes){
+      const times = canon.map(i => Date.parse(i.time)||0);
+      // if times ascending, reverse
+      if(times[0] < times[times.length-1]) canon.reverse();
+    }
+
+    currentList = canon;
+    renderAll();
+    setStatus('Selesai.');
+    mainArea.style.display='block';
+  } catch (err){
+    console.error(err);
+    showError('Gagal ambil data: ' + (err.message || err));
+    setStatus('');
+  }
+}
+
+function determineRankFromName(name){
+  if(!name) return '3';
+  const n = name.toLowerCase();
+  if(n.includes('★') || n.includes('star') || n.includes('5') && n.includes('★')) return '5';
+  // fallback guesses by keywords (not reliable)
+  if(n.includes('sword')||n.includes('weapon')||n.includes('blade')) return '3';
+  return '4';
+}
+
+function renderAll(){
+  renderStats(currentList);
+  renderRecentAvatars(currentList);
+  renderTable(currentList);
+}
+
+function renderStats(list){
+  // compute average pity for 5* (count pulls between consecutive 5★)
+  const fiveIndices = [];
+  list.forEach((it, i) => { if(it.rank_type === '5' || it.rank_type === '5★' || String(it.rank_type).startsWith('5')) fiveIndices.push(i); });
+  // We consider list is newest-first; pity counts as pulls since previous 5* (count of items between 5s)
+  const pities = [];
+  for(let i=0;i<fiveIndices.length;i++){
+    if(i === fiveIndices.length-1){
+      // distance to next (older) 5 — we want count since previous 5 -> use index difference
+    }
+    // if list newest-first: distance between successive 5 indices
+    if(i>0){
+      const dist = fiveIndices[i-1] - fiveIndices[i];
+      if(dist>0) pities.push(dist);
+    }
+  }
+  // also compute current pity: distance since last 5 (count of pulls since most recent 5)
+  let currentPity = null;
+  if(fiveIndices.length){
+    const mostRecentFiveIdx = fiveIndices[0];
+    currentPity = mostRecentFiveIdx === 0 ? 1 : mostRecentFiveIdx + 1; // approximate
+  } else {
+    currentPity = list.length;
+  }
+
+  const avgPity = pities.length ? (pities.reduce((a,b)=>a+b,0)/pities.length).toFixed(2) : '—';
+  $('stat5').textContent = `Rata-rata Pity (5★): ${avgPity}   •  Pity sekarang (perkiraan): ${currentPity}`;
+  // pull ratio: number of 5★ / total *100
+  const total = list.length || 0;
+  const fiveCount = fiveIndices.length;
+  $('ratio').textContent = `Rasio Pull (5★): ${total?((fiveCount/total*100).toFixed(2)+'%'):'—' }  (${fiveCount} dari ${total})`;
+
+  // win 50/50: if item.raw has flag indicating up/win, compute
+  let wins=0, tries=0;
+  list.forEach(it=>{
+    if(String(it.rank_type).startsWith('5')){
+      tries++;
+      if(it.is_up) wins++;
+    }
+  });
+  $('win50').textContent = tries ? `Kemenangan 50/50: ${((wins/tries)*100).toFixed(2)}% (${wins}/${tries})` : 'Kemenangan 50/50: —';
+  $('summary').textContent = `Total pulls: ${total}. 5★: ${fiveCount}. 4★/3★: ${total - fiveCount}.`;
+}
+
+function renderRecentAvatars(list){
+  const container = $('recentAvatars');
+  container.innerHTML = '';
+  // find distinct 5★ avatars (newest first) and show up to 6
+  const seen = new Set();
+  const avatars = [];
+  for(const it of list){
+    if(String(it.rank_type).startsWith('5') && it.name && !seen.has(it.name)){
+      avatars.push(it); seen.add(it.name);
+      if(avatars.length>=6) break;
+    }
+  }
+  if(avatars.length===0){
+    container.innerHTML = '<div style="color:var(--muted)">No 5★ recent</div>';
+    return;
+  }
+  avatars.forEach(it=>{
+    const el = document.createElement('div'); el.className='avatar';
+    const img = document.createElement('img'); img.src = it.icon || ''; img.alt = it.name;
+    el.appendChild(img);
+    const b = document.createElement('div'); b.className='badge'; b.textContent = getPityBadgeFor(list,it);
+    el.appendChild(b);
+    container.appendChild(el);
+  });
+  $('conveneInfo').textContent = `Menampilkan ${avatars.length} item 5★ terbaru.`;
+}
+
+function getPityBadgeFor(list,item){
+  // compute pulls since this 5* occurred (approximate)
+  const idx = list.findIndex(x => x.id === item.id || x.name === item.name);
+  if(idx === -1) return '-';
+  // pity = idx + 1 (if newest-first)
+  return String(idx + 1);
+}
+
+function renderTable(list){
+  const q = searchInput.value.trim().toLowerCase();
+  const filtered = list.filter(it => !q || (it.name && it.name.toLowerCase().includes(q)));
+  // pagination
+  const total = filtered.length;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if(curPage > pages) curPage = pages;
+  const start = (curPage-1)*pageSize;
+  const pageItems = filtered.slice(start, start + pageSize);
+
+  pullsTbody.innerHTML = '';
+  pageItems.forEach((it, i)=>{
+    const tr = document.createElement('tr');
+    const noTd = document.createElement('td'); noTd.textContent = start + i + 1;
+    const iconTd = document.createElement('td');
+    const iconWrap = document.createElement('div'); iconWrap.className='icon';
+    const img = document.createElement('img'); img.src = it.icon || ''; img.alt = it.name || ''; img.style.width='100%'; img.style.height='100%';
+    iconWrap.appendChild(img); iconTd.appendChild(iconWrap);
+
+    const nameTd = document.createElement('td'); nameTd.innerHTML = `<strong class="${rankClass(it.rank_type)}">${it.name || '—'}</strong>`;
+    const pityTd = document.createElement('td'); pityTd.textContent = calcPityForIndex(list, list.indexOf(it));
+    const timeTd = document.createElement('td'); timeTd.textContent = it.time || '';
+
+    tr.appendChild(noTd);
+    tr.appendChild(iconTd);
+    tr.appendChild(nameTd);
+    tr.appendChild(pityTd);
+    tr.appendChild(timeTd);
+
+    pullsTbody.appendChild(tr);
+  });
+
+  // pager
+  pager.innerHTML = '';
+  const info = document.createElement('div'); info.style.color='var(--muted)'; info.textContent = `${start+1}-${Math.min(start+pageSize,total)} of ${total}`;
+  pager.appendChild(info);
+
+  const btnFirst = el('button','pagebtn','<<',()=>{ curPage=1; renderTable(list)});
+  const btnPrev = el('button','pagebtn','<',()=>{ curPage=Math.max(1,curPage-1); renderTable(list)});
+  const btnNext = el('button','pagebtn','>',()=>{ curPage=Math.min(pages,curPage+1); renderTable(list)});
+  const btnLast = el('button','pagebtn','>>',()=>{ curPage=pages; renderTable(list)});
+  pager.appendChild(btnFirst); pager.appendChild(btnPrev); pager.appendChild(btnNext); pager.appendChild(btnLast);
+}
+
+function rankClass(r){
+  if(String(r).startsWith('5')) return 'rarity-5';
+  if(String(r).startsWith('4')) return 'rarity-4';
+  return 'rarity-3';
+}
+
+function calcPityForIndex(list, idx){
+  // compute distance from idx to next 5* above it (newer)
+  if(idx === -1) return '-';
+  // find previous 5 index with smaller index value (newer)
+  for(let i=0;i<idx;i++){
+    if(String(list[i].rank_type).startsWith('5')) {
+      return String(idx - i);
+    }
+  }
+  // no 5* found above -> pity = idx+1
+  return String(idx+1);
+}
+
+function el(tag, cls, text, onClick){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(text !== undefined) e.textContent = text;
+  if(onClick) e.onclick = onClick;
+  return e;
+}
+
+/* Helpful note: if the tracker returns 0 pulls, you most likely need to get the convene 'authkey' from the game logs.
+   Typical ways:
+   - In Android: check game logs under Android/data/... or use "Share" feature inside game convene page (some regions)
+   - Use the in-game "copy convene link" which often contains authkey param
+   If you want, saya bisa bantu langkah-langkah mengekstrak authkey dari Android. */
+</script>
+</body>
+</html>
